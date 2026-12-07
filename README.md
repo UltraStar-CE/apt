@@ -11,14 +11,24 @@ The archive is hosted at [ultrastar-ce.github.io/apt](https://ultrastar-ce.githu
 
 ## Installation
 
-On Ubuntu 22.04 amd64, [download usce.sources](https://ultrastar-ce.github.io/apt/usce.sources).
-The file includes the public signing key scoped to this repository. Open a
-terminal in your download folder and run:
+On Ubuntu 22.04 amd64, paste the following block into a terminal. It downloads
+the [APT source file](https://ultrastar-ce.github.io/apt/usce.sources), which
+includes the public signing key scoped to this repository.
 
 ```sh
-sudo install -m 0644 usce.sources /etc/apt/sources.list.d/usce.sources
+(
+set -e
+if ! command -v curl >/dev/null; then
+  sudo apt update
+  sudo apt install curl
+fi
+source_file=$(mktemp)
+trap 'rm -f -- "$source_file"' EXIT
+curl -fsSL https://ultrastar-ce.github.io/apt/usce.sources -o "$source_file"
+sudo install -m 0644 "$source_file" /etc/apt/sources.list.d/usce.sources
 sudo apt update
 sudo apt install usce
+)
 ```
 
 Later versions arrive through normal APT updates. The package name is `usce`,
@@ -57,7 +67,7 @@ from `main`. It checks out trusted `main`, enumerates all release pages, ignores
 drafts/prereleases, and checks DEB bytes against each release's checksum file.
 Releases without a DEB are omitted; they never appear as an available package.
 
-The newest twelve available stable package versions are retained, within an
+The archive keeps up to three stable package versions, newest first, within an
 800 MiB package budget to fit GitHub Pages. Packages use versioned
 pool paths; APT metadata is rebuilt and published as one Pages deployment.
 The signing job has no repository write permission and uses a temporary GnuPG
