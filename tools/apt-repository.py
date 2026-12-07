@@ -13,6 +13,7 @@ import subprocess
 
 VERSION = re.compile(r"[0-9]{4}\.(?:[1-9]|1[0-2])\.[0-9]+")
 REPOSITORY = "UltraStar-CE/USCE"
+ARCHIVE_URL = "https://ultrastar-ce.github.io/apt"
 
 def run(args, **kwargs):
     return subprocess.run(args, check=True, **kwargs)
@@ -134,6 +135,13 @@ def sign(destination, fingerprint):
     public = subprocess.check_output(["gpg", "--batch", "--armor", "--export", fingerprint])
     (apt / "usce-archive-keyring.asc").write_bytes(public)
     (apt / "fingerprint.txt").write_text(fingerprint + "\n")
+    # Deb822 encodes the blank line inside the armored key as an indented dot.
+    key_lines = "".join(f" {line or '.'}\n" for line in public.decode("ascii").splitlines())
+    (apt / "usce.sources").write_text(
+        f"Types: deb\nURIs: {ARCHIVE_URL}\nSuites: jammy\nComponents: main\n"
+        f"Architectures: amd64\nSigned-By:\n{key_lines}",
+        encoding="ascii",
+    )
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

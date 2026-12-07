@@ -11,40 +11,20 @@ The archive is hosted at [ultrastar-ce.github.io/apt](https://ultrastar-ce.githu
 
 ## Installation
 
-On Ubuntu 22.04 amd64:
+On Ubuntu 22.04 amd64, [download usce.sources](https://ultrastar-ce.github.io/apt/usce.sources).
+The file includes the public signing key scoped to this repository. Open a
+terminal in your download folder and run:
 
 ```sh
-(
-set -e
-temporary=$(mktemp -d)
-trap 'rm -rf -- "$temporary"' EXIT
-expected=3ABECBE6C88AA77D8356596A7CBAC6F702CA6EE5
-sudo apt install ca-certificates curl gnupg
-sudo install -d -m 0755 /etc/apt/keyrings
-curl --fail --location --output "$temporary/usce.asc" \
-  https://ultrastar-ce.github.io/apt/usce-archive-keyring.asc
-actual=$(gpg --batch --show-keys --with-colons "$temporary/usce.asc" |
-  awk -F: '$1=="pub" {primary=1; next} primary && $1=="fpr" {print $10; primary=0}')
-if [ "$actual" != "$expected" ]; then
-  printf 'USCE archive key fingerprint mismatch. Check the project instructions.\n' >&2
-  exit 1
-fi
-sudo install -m 0644 "$temporary/usce.asc" /etc/apt/keyrings/usce.asc
-sudo tee /etc/apt/sources.list.d/usce.sources >/dev/null <<'EOF'
-Types: deb
-URIs: https://ultrastar-ce.github.io/apt
-Suites: jammy
-Components: main
-Architectures: amd64
-Signed-By: /etc/apt/keyrings/usce.asc
-EOF
+sudo install -m 0644 usce.sources /etc/apt/sources.list.d/usce.sources
 sudo apt update
 sudo apt install usce
-)
 ```
 
 Later versions arrive through normal APT updates. The package name is `usce`,
 so it does not replace the distribution's `ultrastardx` package.
+
+The public signing key fingerprint is `3ABECBE6C88AA77D8356596A7CBAC6F702CA6EE5`.
 
 ## One-time maintainer setup
 
