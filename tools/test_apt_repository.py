@@ -93,8 +93,8 @@ class NativeRepository(unittest.TestCase):
                 client = self.root / "client"; client.mkdir()
                 (client / "lists/partial").mkdir(parents=True)
                 (client / "status").touch()
-                sources = client / "sources.list"
-                sources.write_text(f"deb [arch=amd64 signed-by={repo}/usce-archive-keyring.asc] file:{repo} jammy main\n")
+                sources = client / "usce.sources"
+                sources.write_text((repo / "usce.sources").read_text().replace(apt.ARCHIVE_URL, repo.as_uri()))
                 settings = ["-o", "Dir::Etc::main=-", "-o", "Dir::Etc::parts=-",
                             "-o", "Dir::Etc::sourcelist=" + str(sources), "-o", "Dir::Etc::sourceparts=-",
                             "-o", "Dir::State::lists=" + str(client / "lists"),
