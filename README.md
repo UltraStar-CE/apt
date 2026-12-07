@@ -16,20 +16,13 @@ the [APT source file](https://ultrastar-ce.github.io/apt/usce.sources), which
 includes the public signing key scoped to this repository.
 
 ```sh
-(
-set -e
-if ! command -v curl >/dev/null; then
-  sudo apt update
-  sudo apt install curl
-fi
-source_file=$(mktemp)
-trap 'rm -f -- "$source_file"' EXIT
-curl -fsSL https://ultrastar-ce.github.io/apt/usce.sources -o "$source_file"
-sudo install -m 0644 "$source_file" /etc/apt/sources.list.d/usce.sources
-sudo apt update
+wget -O usce.sources https://ultrastar-ce.github.io/apt/usce.sources &&
+sudo install -m 0644 usce.sources /etc/apt/sources.list.d/usce.sources &&
+sudo apt update &&
 sudo apt install usce
-)
 ```
+
+If you use `curl`, replace `wget -O usce.sources` with `curl -fsSLo usce.sources`.
 
 Later versions arrive through normal APT updates. The package name is `usce`,
 so it does not replace the distribution's `ultrastardx` package.
