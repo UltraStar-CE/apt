@@ -16,9 +16,9 @@ the [APT source file](https://ultrastar-ce.github.io/apt/usce.sources), which
 includes the public signing key scoped to this repository.
 
 ```sh
-wget -O usce.sources https://ultrastar-ce.github.io/apt/usce.sources &&
-sudo install -m 0644 usce.sources /etc/apt/sources.list.d/usce.sources &&
-sudo apt update &&
+wget -O usce.sources https://ultrastar-ce.github.io/apt/usce.sources
+sudo install -m 0644 usce.sources /etc/apt/sources.list.d/usce.sources
+sudo apt update
 sudo apt install usce
 ```
 
