@@ -37,7 +37,7 @@ def collect(destination, required_tag=None):
             continue
         candidates.append((tuple(map(int, version.split("."))), tag, version, name, assets))
     candidates.sort(reverse=True)
-    candidates = candidates[:12]
+    candidates = candidates[:3]
     if not candidates or (required_tag and required_tag not in [c[1] for c in candidates]):
         raise ValueError("No matching published stable DEB release")
     total_size = 0

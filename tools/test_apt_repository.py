@@ -1,4 +1,5 @@
 import gzip
+import hashlib
 import importlib.util
 import json
 import os
@@ -19,7 +20,6 @@ spec.loader.exec_module(apt)
 
 class Releases(unittest.TestCase):
     def test_collect_checks_hashes_and_ignores_drafts(self):
-        import hashlib
         payload = b"fixture deb bytes"
         name = "USCE-linux-deb-2026.10.0.deb"
         release = {"tag_name": "v2026.10.0", "draft": False, "prerelease": False,
@@ -41,6 +41,31 @@ class Releases(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d, patch.object(apt.subprocess, "check_output", side_effect=damaged):
             with self.assertRaisesRegex(ValueError, "checksum"):
                 apt.collect(Path(d) / "downloads")
+
+    def test_collect_keeps_only_the_three_newest_stable_versions(self):
+        releases = []
+        assets = {}
+        for index, version in enumerate(["2026.10.0", "2026.9.0", "2026.11.0", "2026.10.1", "2026.12.0"]):
+            name = f"USCE-linux-deb-{version}.deb"
+            payload = version.encode()
+            package_id, sums_id = 2 * index, 2 * index + 1
+            assets[package_id] = payload
+            assets[sums_id] = f"{hashlib.sha256(payload).hexdigest()}  {name}\n".encode()
+            releases.append({"tag_name": f"v{version}", "draft": False, "prerelease": version == "2026.12.0",
+                             "assets": [{"id": package_id, "name": name, "size": len(payload)},
+                                        {"id": sums_id, "name": "SHA256SUMS", "size": len(assets[sums_id])}]})
+
+        def response(args, **kwargs):
+            if "--paginate" in args:
+                return json.dumps([releases[:2], releases[2:]])
+            return assets[int(args[-1].rsplit("/", 1)[-1])]
+
+        with tempfile.TemporaryDirectory() as d, patch.object(apt.subprocess, "check_output", side_effect=response):
+            output = Path(d) / "downloads"
+            apt.collect(output)
+            self.assertEqual({package.name for package in output.iterdir()}, {
+                "usce_2026.10.0_amd64.deb", "usce_2026.10.1_amd64.deb", "usce_2026.11.0_amd64.deb",
+            })
 
 @unittest.skipUnless(all(shutil.which(t) for t in ["dpkg-deb", "dpkg-scanpackages", "apt-ftparchive", "gpg", "gpgv", "apt-get"]),
                      "Native APT/GnuPG tools required (installed by apt-repository-check.yml)")
